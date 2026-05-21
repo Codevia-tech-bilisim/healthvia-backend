@@ -8,12 +8,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -67,8 +69,14 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/bookings/**").permitAll()
                 .requestMatchers("/api/v1/contact").permitAll()         // Public contact form
                 .requestMatchers("/api/doctors/*/sync").permitAll()  // Secured by API key in controller
+                .requestMatchers("/ws/**").permitAll()                 // STOMP CONNECT auth via WebSocketSecurityConfig
                 .anyRequest().authenticated()
             )
+            // Missing/invalid JWT -> 401 so the SPA can hit /api/auth/refresh.
+            // Spring's default would return 403, which the client treats as
+            // permanent and never retries.
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         
         return http.build();
