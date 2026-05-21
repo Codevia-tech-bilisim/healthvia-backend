@@ -17,6 +17,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationExpression;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.stereotype.Service;
 
@@ -176,7 +177,7 @@ public class CEODashboardService {
                     .and("is_deleted").ne(true)),
             Aggregation.project()
                 .and("amount").as("amount")
-                .andExpression("dateToString({format: '%Y-%m-%d', date: '$paid_at'})").as("day"),
+                .and(dateToString("$paid_at")).as("day"),
             Aggregation.group("day")
                 .sum("amount").as("revenue")
                 .count().as("paidCount")
@@ -195,7 +196,7 @@ public class CEODashboardService {
                     .gte(toDate(w.start)).lt(toDate(w.end))
                     .and("is_deleted").ne(true)),
             Aggregation.project()
-                .andExpression("dateToString({format: '%Y-%m-%d', date: '$created_at'})").as("day")
+                .and(dateToString("$created_at")).as("day")
                 .and("status").as("status"),
             Aggregation.group("day")
                 .count().as("leads")
@@ -591,6 +592,17 @@ public class CEODashboardService {
 
     private static java.util.Date toDate(LocalDateTime ldt) {
         return java.util.Date.from(ldt.toInstant(ZoneOffset.UTC));
+    }
+
+    /**
+     * Project a Mongo Date field as a yyyy-MM-dd string so downstream
+     * $group can bucket by day. We emit the raw $dateToString operator
+     * because Spring Data's SpEL helpers don't support the document-form
+     * arguments this operator needs.
+     */
+    private static AggregationExpression dateToString(String dateFieldRef) {
+        return context -> new Document("$dateToString",
+                new Document("format", "%Y-%m-%d").append("date", dateFieldRef));
     }
 
     private static double pct(BigDecimal current, BigDecimal previous) {

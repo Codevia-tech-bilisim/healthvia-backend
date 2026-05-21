@@ -53,7 +53,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         "http://localhost:*",
                         "https://healthviatech.website",
                         "https://www.healthviatech.website",
-                        "https://admin.healthviatech.website"
+                        "https://admin.healthviatech.website",
+                        "https://agent.healthviatech.website",
+                        "https://app.healthviatech.website",
+                        "https://*.run.app"
                 )
                 .withSockJS(); // SockJS fallback — Cloud Run uyumu
     }
