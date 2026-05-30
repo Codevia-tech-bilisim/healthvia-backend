@@ -7,8 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +20,8 @@ import org.springframework.web.context.request.WebRequest;
 
 import com.healthvia.platform.auth.dto.AuthResponse;
 import com.healthvia.platform.auth.dto.LoginRequest;
+import com.healthvia.platform.auth.dto.MeResponse;
+import com.healthvia.platform.auth.security.UserPrincipal;
 import com.healthvia.platform.auth.dto.RegisterAdminRequest;
 import com.healthvia.platform.auth.dto.RegisterDoctorRequest;
 import com.healthvia.platform.auth.dto.RegisterRequest;
@@ -76,6 +80,18 @@ public class AuthController {
     public ApiResponse<Void> logout() {
         // JWT stateless olduğu için client-side logout
         return ApiResponse.success("Çıkış başarılı");
+    }
+
+    /**
+     * Current authenticated principal — role-agnostic "who am I".
+     * Used by the agent dashboard for session recovery after a page reload.
+     */
+    @GetMapping("/me")
+    public ApiResponse<MeResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            return ApiResponse.error("Oturum bulunamadı");
+        }
+        return ApiResponse.success(MeResponse.from(principal));
     }
 
     // === EMAIL & PASSWORD OPERATIONS ===
