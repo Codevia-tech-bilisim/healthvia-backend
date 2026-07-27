@@ -17,6 +17,7 @@ import com.healthvia.platform.auth.dto.RegisterDoctorRequest;
 import com.healthvia.platform.auth.dto.RegisterRequest;
 import com.healthvia.platform.auth.security.JwtTokenProvider;
 import com.healthvia.platform.auth.security.UserPrincipal;
+import com.healthvia.platform.auth.service.AuthEmailService;
 import com.healthvia.platform.auth.service.AuthService;
 import com.healthvia.platform.common.constants.ErrorCodes;
 import com.healthvia.platform.common.enums.UserRole;
@@ -46,6 +47,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final AuthenticationManager authenticationManager;
+    private final AuthEmailService authEmailService;
 
     @Override
     public AuthResponse registerPatient(RegisterRequest request) {
@@ -293,9 +295,8 @@ public class AuthServiceImpl implements AuthService {
         user.setPasswordResetTokenExpiry(LocalDateTime.now().plusMinutes(30));
         saveUserToCorrectRepository(user);
 
-        log.info("Password reset token generated for user: {} — token: {}", user.getId(), resetToken);
-        // TODO: Send email with reset link when email service is available
-        // For now the token is logged and can be used via the reset-password endpoint
+        log.info("Password reset token generated for user: {}", user.getId());
+        authEmailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), resetToken);
     }
 
     @Override
